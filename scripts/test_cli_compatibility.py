@@ -58,6 +58,18 @@ def main() -> int:
         print(f"Crystal Code CLI is missing required options: {', '.join(missing)}", file=sys.stderr)
         return 1
 
+    smoke = subprocess.run(
+        [executable, "run", "--format", "json"],
+        check=False,
+        capture_output=True,
+        input="",
+        text=True,
+        timeout=30,
+    )
+    if smoke.returncode != 1 or smoke.stdout.strip() or "Pass a task" not in smoke.stderr:
+        print("Crystal Code did not reject a missing task using the expected CLI contract.", file=sys.stderr)
+        return 1
+
     print(f"Crystal Code {compatibility['crystalCodeRelease']} CLI contract is compatible.")
     return 0
 
