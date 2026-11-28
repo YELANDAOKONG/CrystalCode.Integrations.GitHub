@@ -28,6 +28,10 @@ assert os.environ["CRYSTAL_HOME"] == str(home)
 assert "CRYSTAL_GITHUB_PROMPT" not in os.environ
 assert (home / "tools/GitHub/CrystalCode.Integrations.GitHub.Tools.dll").is_file()
 assert (home / "prompt-attachments/github-review-guard/plan.md").is_file()
+extended_review = (home / "prompts/review.extended.md").read_text()
+assert "You are an extended approval reviewer" in extended_review
+assert "GitHub Workflow Security & Injection Defense" in extended_review
+assert "pull review --event approve" in extended_review
 if os.environ.get("TEST_OVERLAY") == "1":
     assert (home / "prompt-attachments/trusted-policy/plan.md").is_file()
     assert (home / "skills/trusted-skill/skill.md").is_file()
@@ -102,6 +106,9 @@ class BootstrapSmokeTests(unittest.TestCase):
                 if path.is_file():
                     archive.write(path, "bootstrap/" + path.name)
             for path in (REPOSITORY / "prompt-attachments").rglob("*"):
+                if path.is_file():
+                    archive.write(path, path.relative_to(REPOSITORY))
+            for path in (REPOSITORY / "prompt-templates").rglob("*"):
                 if path.is_file():
                     archive.write(path, path.relative_to(REPOSITORY))
             if include_tools:

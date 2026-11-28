@@ -4,10 +4,14 @@
   "tools": {
     "github_request": { "catalogs": ["work"] },
     "github_issue_search": { "catalogs": ["plan", "work"] },
+    "github_issue_get": { "catalogs": ["plan", "work"] },
+    "github_issue_comments": { "catalogs": ["plan", "work"] },
     "github_issue_comment": { "catalogs": ["work"] },
     "github_issue_labels": { "catalogs": ["work"] },
+    "github_pull_get": { "catalogs": ["plan", "work"] },
+    "github_pull_diff": { "catalogs": ["plan", "work"], "pathArguments": ["output"] },
     "github_pull_review": { "catalogs": ["work"] },
-    "github_pull_diff": { "pathArguments": ["output"] },
+    "github_event_show": { "catalogs": ["plan", "work"] },
     "github_repo_tree": { "catalogs": ["plan", "work"] },
     "github_repo_file": { "catalogs": ["plan", "work"] }
   }

@@ -56,6 +56,7 @@ public static class Program
             {
                 CopyTrustedHome(trustedHome, home);
             }
+            WriteExtendedReviewPrompt(assets, home);
             if (!File.Exists(Path.Combine(home, "tools", "GitHub", "tools.json"))
                 || !File.Exists(Path.Combine(home, "tools", "GitHub", "CrystalCode.Integrations.GitHub.Tools.dll")))
             {
@@ -99,6 +100,25 @@ public static class Program
                 File.Copy(path, target);
             }
         }
+    }
+
+    private static void WriteExtendedReviewPrompt(string assets, string home)
+    {
+        var template = Path.Combine(assets, "prompt-templates", "review.extended.md");
+        var guard = Path.Combine(home, "prompt-attachments", "github-review-guard", "review.md");
+        if (!File.Exists(template) || !File.Exists(guard))
+        {
+            throw new InvalidOperationException("The extended review prompt or GitHub review guard is missing from the integration package.");
+        }
+
+        var prompt = File.ReadAllText(template).TrimEnd()
+            + Environment.NewLine
+            + Environment.NewLine
+            + File.ReadAllText(guard).Trim()
+            + Environment.NewLine;
+        var promptDirectory = Path.Combine(home, "prompts");
+        Directory.CreateDirectory(promptDirectory);
+        File.WriteAllText(Path.Combine(promptDirectory, "review.extended.md"), prompt);
     }
 
     private static Dictionary<string, string?> ReadEnvironment()

@@ -30,6 +30,7 @@
 
     <ItemGroup>
         <Content Include="..\CrystalCode.Integrations.GitHub.Tools\tools.json" Link="tools.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\prompt-attachments\**\*" Link="prompt-attachments\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

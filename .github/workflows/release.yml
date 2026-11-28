@@ -138,6 +138,7 @@ jobs:
           dotnet publish CrystalCode.Integrations.GitHub.Bootstrap/CrystalCode.Integrations.GitHub.Bootstrap.csproj --configuration Release --runtime linux-x64 --self-contained true -p:PublishSingleFile=true --output action-package/bootstrap
           dotnet publish CrystalCode.Integrations.GitHub.Tools/CrystalCode.Integrations.GitHub.Tools.csproj --configuration Release -p:CrystalRoot="$GITHUB_WORKSPACE/external/Crystal" --output action-package/tools/GitHub
           cp -R prompt-attachments action-package/prompt-attachments
+          cp -R prompt-templates action-package/prompt-templates
       - name: Smoke-test published package without network or model calls
         env:
           CRYSTAL_TEST_BOOTSTRAP: action-package/bootstrap
