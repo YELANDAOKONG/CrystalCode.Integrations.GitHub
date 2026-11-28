@@ -30,6 +30,21 @@ public sealed class GitHubToolTests
     }
 
     [Fact]
+    public void PullReviewDefinition_SupportsLineComments()
+    {
+        var tool = new GitHubPullReviewTool();
+        var input = Assert.IsType<JsonToolInput>(tool.Definition.Input);
+        var comments = input.Schema.GetProperty("properties").GetProperty("comments");
+        var commentProperties = comments.GetProperty("items").GetProperty("properties");
+
+        Assert.True(commentProperties.TryGetProperty("path", out _));
+        Assert.True(commentProperties.TryGetProperty("line", out _));
+        Assert.True(commentProperties.TryGetProperty("side", out _));
+        Assert.True(commentProperties.TryGetProperty("start_line", out _));
+        Assert.True(commentProperties.TryGetProperty("start_side", out _));
+    }
+
+    [Fact]
     public async Task InvokeAsync_MissingNumber_ReturnsFailure()
     {
         GitHubTool.ReadEnvironment = static () => new Dictionary<string, string?>(StringComparer.Ordinal)

@@ -381,7 +381,26 @@ A response that is not JSON stops at 1 MiB and says the rest was omitted. A JSON
 
 ## Crystal Code tool
 
-`CrystalCode.Integrations.GitHub.Tools` is a native Crystal Code tool assembly (`runner: dotnet`). The agent calls `github_issue_get`, `github_issue_search`, `github_pull_review`, and the other `ITool` names. It does not call `bash`, and the tools do not start this command.
+`CrystalCode.Integrations.GitHub.Tools` is a native Crystal Code tool assembly (`runner: dotnet`). The agent calls `github_issue_get`, `github_issue_search`, `github_pull_review`, and the other `ITool` names. `github_pull_review` can submit an overall review and optional inline diff comments in one review request. It accepts each comment's repository-relative `path`, diff `line`, `side` (`LEFT` or `RIGHT`), `body`, and optional `start_line`/`start_side` for a range. When inline comments are supplied, `commit` must be the full 40- or 64-character SHA they were reviewed against. The tool validates that paths are repository-relative and line coordinates are positive and well-formed; GitHub validates that each location exists in the selected commit's diff and rejects stale or out-of-diff locations. The tool is work-only. Preset PR-check workflows still only report to the run log; publishing reviews requires an explicitly authorized Work-mode task. It does not call `bash`, and the tools do not start this command.
+
+Example `github_pull_review` arguments:
+
+```json
+{
+  "number": 42,
+  "body": "Two actionable findings.",
+  "event": "comment",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "comments": [
+    {
+      "path": "src/Parser.cs",
+      "line": 88,
+      "side": "RIGHT",
+      "body": "Handle the empty input before indexing this collection."
+    }
+  ]
+}
+```
 
 Publish the framework-dependent class library and install that directory as `~/.crystal/tools/GitHub/` (or the project equivalent under `.crystal/tools/`). `tools.json` names `CrystalCode.Integrations.GitHub.Tools.dll`. Do not copy `Crystal.dll` or `Crystal.Tools.dll` into that directory; the host already loaded those contracts. Building this project needs the Crystal source. It defaults to `../../Crystal`. Pass `-p:CrystalRoot` when Crystal is somewhere else.
 
