@@ -80,6 +80,65 @@ public sealed class GitHubCommandTests
     }
 
     [Fact]
+    public async Task RunAsync_IssueSearch_ScopesTheQueryToTheCurrentRepository()
+    {
+        var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"total_count":0,"items":[]}"""));
+        var output = new StringWriter();
+
+        var code = await GitHubCommand.RunAsync(
+            ["issue", "search", "startup failure"],
+            ApiEnvironment(),
+            () => new HttpClient(handler),
+            output,
+            new StringWriter(),
+            CancellationToken.None);
+
+        Assert.Equal(0, code);
+        Assert.Contains("\"total_count\":0", output.ToString(), StringComparison.Ordinal);
+        var query = Uri.UnescapeDataString(handler.Requests[0].Uri!.Query);
+        Assert.Contains("startup failure repo:acme/demo is:issue is:open", query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_PullRequestSearch_ParsesFiltersAndLimit()
+    {
+        var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"total_count":0,"items":[]}"""));
+
+        var code = await GitHubCommand.RunAsync(
+            ["issue", "search", "--query", "authentication", "--kind", "pull-request", "--state", "all", "--limit", "3"],
+            ApiEnvironment(),
+            () => new HttpClient(handler),
+            new StringWriter(),
+            new StringWriter(),
+            CancellationToken.None);
+
+        Assert.Equal(0, code);
+        var query = Uri.UnescapeDataString(handler.Requests[0].Uri!.Query);
+        Assert.Contains("repo:acme/demo is:pr", query, StringComparison.Ordinal);
+        Assert.DoesNotContain("is:open", query, StringComparison.Ordinal);
+        Assert.Contains("per_page=3", handler.Requests[0].Uri!.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_IssueSearch_RejectsOtherRepositoryQualifier()
+    {
+        var handler = new FakeHttpMessageHandler();
+        var error = new StringWriter();
+
+        var code = await GitHubCommand.RunAsync(
+            ["issue", "search", "repo:other/private"],
+            ApiEnvironment(),
+            () => new HttpClient(handler),
+            new StringWriter(),
+            error,
+            CancellationToken.None);
+
+        Assert.Equal(1, code);
+        Assert.Contains("must not select a repository", error.ToString(), StringComparison.Ordinal);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
     public async Task RunAsync_IssueComment_AcceptsInlineBody()
     {
         var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"id":1}"""));

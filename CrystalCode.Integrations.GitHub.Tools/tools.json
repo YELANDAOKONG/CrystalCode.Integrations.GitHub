@@ -3,6 +3,7 @@
   "assembly": "CrystalCode.Integrations.GitHub.Tools.dll",
   "tools": {
     "github_request": { "catalogs": ["work"] },
+    "github_issue_search": { "catalogs": ["plan", "work"] },
     "github_issue_comment": { "catalogs": ["work"] },
     "github_issue_labels": { "catalogs": ["work"] },
     "github_pull_review": { "catalogs": ["work"] },

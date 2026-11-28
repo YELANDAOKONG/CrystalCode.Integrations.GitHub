@@ -7,6 +7,88 @@ public sealed class GitHubIssuesTests
     private static readonly GitHubRepository Repository = GitHubRepository.Parse("acme/demo");
 
     [Fact]
+    public async Task SearchAsync_IssueQuery_IsScopedAndEncodesTheQuery()
+    {
+        var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"total_count":0,"items":[]}"""));
+        var client = TestClients.Create(handler);
+
+        await GitHubIssues.SearchAsync(
+            client,
+            Repository,
+            "startup failure",
+            GitHubIssueSearchKind.Issue,
+            GitHubIssueSearchState.Open,
+            5,
+            CancellationToken.None);
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("GET", request.Method);
+        Assert.EndsWith("/search/issues", request.Uri!.AbsolutePath, StringComparison.Ordinal);
+        Assert.Contains("q=startup%20failure%20repo%3Aacme%2Fdemo%20is%3Aissue%20is%3Aopen", request.Uri.Query, StringComparison.Ordinal);
+        Assert.Contains("per_page=5", request.Uri.Query, StringComparison.Ordinal);
+        Assert.Contains("sort=updated", request.Uri.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SearchAsync_PullRequestAllStates_UsesPullRequestQualifier()
+    {
+        var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"total_count":0,"items":[]}"""));
+        var client = TestClients.Create(handler);
+
+        await GitHubIssues.SearchAsync(
+            client,
+            Repository,
+            "authentication",
+            GitHubIssueSearchKind.PullRequest,
+            GitHubIssueSearchState.All,
+            10,
+            CancellationToken.None);
+
+        var query = Uri.UnescapeDataString(handler.Requests[0].Uri!.Query);
+        Assert.Contains("repo:acme/demo is:pr", query, StringComparison.Ordinal);
+        Assert.DoesNotContain("is:open", query, StringComparison.Ordinal);
+        Assert.Contains("per_page=10", query, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("repo:other/private")]
+    [InlineData("")]
+    public async Task SearchAsync_InvalidOrUnscopedQuery_IsRejected(string query)
+    {
+        var handler = new FakeHttpMessageHandler();
+        var client = TestClients.Create(handler);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => GitHubIssues.SearchAsync(
+            client,
+            Repository,
+            query,
+            GitHubIssueSearchKind.Issue,
+            GitHubIssueSearchState.Open,
+            5,
+            CancellationToken.None));
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task SearchAsync_ExcessiveLimit_IsRejectedBeforeRequest()
+    {
+        var handler = new FakeHttpMessageHandler();
+        var client = TestClients.Create(handler);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => GitHubIssues.SearchAsync(
+            client,
+            Repository,
+            "startup",
+            GitHubIssueSearchKind.Issue,
+            GitHubIssueSearchState.Open,
+            GitHubLimits.MaximumSearchResults + 1,
+            CancellationToken.None));
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
     public async Task GetAsync_Number_UsesTheIssuePath()
     {
         var handler = new FakeHttpMessageHandler().Respond(TestResponses.Json("""{"number":7}"""));

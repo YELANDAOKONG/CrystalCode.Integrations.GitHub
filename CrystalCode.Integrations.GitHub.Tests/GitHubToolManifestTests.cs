@@ -19,6 +19,7 @@ public sealed class GitHubToolManifestTests
         Assert.Equal("work", tools.GetProperty("github_pull_review").GetProperty("catalogs")[0].GetString());
         Assert.Equal(1, tools.GetProperty("github_pull_review").GetProperty("catalogs").GetArrayLength());
         Assert.Equal("work", tools.GetProperty("github_request").GetProperty("catalogs")[0].GetString());
+        Assert.Equal(2, tools.GetProperty("github_issue_search").GetProperty("catalogs").GetArrayLength());
         Assert.Equal("work", tools.GetProperty("github_issue_comment").GetProperty("catalogs")[0].GetString());
         Assert.Equal("work", tools.GetProperty("github_issue_labels").GetProperty("catalogs")[0].GetString());
         Assert.Equal("output", tools.GetProperty("github_pull_diff").GetProperty("pathArguments")[0].GetString());

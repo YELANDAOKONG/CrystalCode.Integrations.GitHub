@@ -24,6 +24,8 @@ internal static class GitHubLimits
     public const int MaximumCommentListBytes = MaximumResponseBytes * 5;
     public const int MaximumLabelCount = 100;
     public const int MaximumLabelCharacters = 50;
+    public const int MaximumSearchQueryCharacters = 256;
+    public const int MaximumSearchResults = 10;
     public const int MaximumErrorDetailCharacters = 200;
     public const int MaximumOwnerCharacters = 39;
     public const int MaximumRepositoryCharacters = 100;

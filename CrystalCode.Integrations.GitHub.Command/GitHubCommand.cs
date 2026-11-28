@@ -16,6 +16,7 @@ public static class GitHubCommand
     public const string Usage =
         """
         CrystalCode.Integrations.GitHub.Command request (<METHOD> <PATH> | --method <METHOD> --path <PATH>) [--body-file <PATH> | --body <JSON>] [--accept <MEDIA>]
+        CrystalCode.Integrations.GitHub.Command issue search (<QUERY> | --query <QUERY>) [--kind <issue|pull-request>] [--state <open|closed|all>] [--limit <COUNT>]
         CrystalCode.Integrations.GitHub.Command issue get (<NUMBER> | --number <NUMBER>)
         CrystalCode.Integrations.GitHub.Command issue comments (<NUMBER> | --number <NUMBER>)
         CrystalCode.Integrations.GitHub.Command issue comment (<NUMBER> | --number <NUMBER>) (--body-file <PATH> | --body <TEXT>)
@@ -142,6 +143,10 @@ public static class GitHubCommand
                     await GitHubIssues.GetAsync(client, repository, Number(parsed), cancellationToken)
                         .ConfigureAwait(false)).ConfigureAwait(false);
                 return;
+            case "search":
+                RequireOnly(parsed.Options, "--query", "--kind", "--state", "--limit");
+                await SearchIssuesAsync(client, repository, parsed, output, cancellationToken).ConfigureAwait(false);
+                return;
             case "comments":
                 RequireOnly(parsed.Options, "--number");
                 await WriteAsync(
@@ -168,6 +173,55 @@ public static class GitHubCommand
             default:
                 throw new GitHubException(Usage);
         }
+    }
+
+    private static async Task SearchIssuesAsync(
+        GitHubClient client,
+        GitHubRepository repository,
+        ParsedArgs parsed,
+        TextWriter output,
+        CancellationToken cancellationToken)
+    {
+        var queryOption = Option(parsed.Options, "--query");
+        if ((queryOption is null && parsed.Positionals.Count != 1)
+            || (queryOption is not null && parsed.Positionals.Count != 0))
+        {
+            throw new GitHubException("Use either a query argument or --query.");
+        }
+
+        var kind = Option(parsed.Options, "--kind") switch
+        {
+            null or "issue" => GitHubIssueSearchKind.Issue,
+            "pull-request" => GitHubIssueSearchKind.PullRequest,
+            _ => throw new GitHubException("Search kind must be issue or pull-request.")
+        };
+        var state = Option(parsed.Options, "--state") switch
+        {
+            null or "open" => GitHubIssueSearchState.Open,
+            "closed" => GitHubIssueSearchState.Closed,
+            "all" => GitHubIssueSearchState.All,
+            _ => throw new GitHubException("Search state must be open, closed, or all.")
+        };
+        var limitText = Option(parsed.Options, "--limit");
+        var limit = limitText is null
+            ? 5
+            : int.TryParse(limitText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedLimit)
+                ? parsedLimit
+                : throw new GitHubException("Search limit must be an integer from 1 to 10.");
+        if (limit is < 1 or > GitHubLimits.MaximumSearchResults)
+        {
+            throw new GitHubException("Search limit must be an integer from 1 to 10.");
+        }
+
+        var response = await GitHubIssues.SearchAsync(
+            client,
+            repository,
+            queryOption ?? parsed.Positionals[0],
+            kind,
+            state,
+            limit,
+            cancellationToken).ConfigureAwait(false);
+        await WriteAsync(output, response).ConfigureAwait(false);
     }
 
     private static async Task LabelsAsync(

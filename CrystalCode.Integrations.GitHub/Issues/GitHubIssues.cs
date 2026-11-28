@@ -9,6 +9,54 @@ namespace CrystalCode.Integrations.GitHub.Issues;
 /// <summary>Issue reads and writes. Other issue endpoints use <see cref="GitHubClient.SendAsync"/>.</summary>
 public static class GitHubIssues
 {
+    public static Task<GitHubResponse> SearchAsync(
+        GitHubClient client,
+        GitHubRepository repository,
+        string query,
+        GitHubIssueSearchKind kind,
+        GitHubIssueSearchState state,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(repository);
+        if (string.IsNullOrWhiteSpace(query)
+            || query.Length > GitHubLimits.MaximumSearchQueryCharacters
+            || query.Contains('\r')
+            || query.Contains('\n')
+            || query.Contains("repo:", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "Search query must be 1–256 characters and must not select a repository.",
+                nameof(query));
+        }
+
+        if (kind is not (GitHubIssueSearchKind.Issue or GitHubIssueSearchKind.PullRequest))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+
+        if (state is not (GitHubIssueSearchState.Open or GitHubIssueSearchState.Closed or GitHubIssueSearchState.All))
+        {
+            throw new ArgumentOutOfRangeException(nameof(state));
+        }
+
+        if (limit is < 1 or > GitHubLimits.MaximumSearchResults)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        var qualifiers = kind == GitHubIssueSearchKind.Issue ? "is:issue" : "is:pr";
+        if (state is GitHubIssueSearchState.Open or GitHubIssueSearchState.Closed)
+        {
+            qualifiers += state == GitHubIssueSearchState.Open ? " is:open" : " is:closed";
+        }
+
+        var search = Uri.EscapeDataString($"{query} repo:{repository} {qualifiers}");
+        var path = $"/search/issues?q={search}&per_page={limit}&sort=updated&order=desc";
+        return client.SendAsync(new GitHubRequest(HttpMethod.Get, path), cancellationToken);
+    }
+
     public static Task<GitHubResponse> GetAsync(
         GitHubClient client,
         GitHubRepository repository,

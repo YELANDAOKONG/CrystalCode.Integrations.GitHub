@@ -21,8 +21,9 @@ public sealed class GitHubToolTests
             Assert.True(names.Add(tool.Definition.Name));
         }
 
-        Assert.Equal(11, names.Count);
+        Assert.Equal(12, names.Count);
         Assert.Contains("github_request", names);
+        Assert.Contains("github_issue_search", names);
         Assert.Contains("github_event_show", names);
         Assert.Contains("github_repo_tree", names);
         Assert.Contains("github_repo_file", names);
@@ -74,6 +75,7 @@ public sealed class GitHubToolTests
     private static IEnumerable<ITool> Tools()
     {
         yield return new GitHubRequestTool();
+        yield return new GitHubIssueSearchTool();
         yield return new GitHubIssueGetTool();
         yield return new GitHubIssueCommentsTool();
         yield return new GitHubIssueCommentTool();
