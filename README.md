@@ -9,9 +9,9 @@ This repository is intended to provide the complete GitHub integration, not just
 
 The repository includes a Linux x64 composite Action, a configuration/bootstrap program, task prompt attachments, consumer workflow templates, and the underlying GitHub API library and tools. The release workflow builds an Action package containing the bootstrap executable, tools, and prompts. The download-based Action requires a release containing `CrystalCode.Integrations.GitHub.Action-linux-x64.zip`; older command-only releases do not work with it. See [AGENTS.md](AGENTS.md) for project intent and contributor guidance.
 
-The existing command talks to the GitHub REST API for a workflow the caller supplies. It does not itself decide what a review, issue, or label means; that behavior belongs to the Crystal Code task and prompts. A caller that needs an endpoint this command does not name uses `request`.
+The existing command talks to the GitHub REST API for a workflow the caller supplies. It does not itself decide what a review, issue, or label means; that behavior belongs to the Crystal Code task and prompts. `issue search` and the `github_issue_search` tool search issues and pull requests in the current repository. A caller that needs an endpoint this command does not name uses `request`.
 
-[GitHub Action](#github-action) · [First deployment](#first-deployment) · [Provider and model](#provider-and-model) · [Configuration](#configuration) · [Private model configuration](#keep-model-configuration-private) · [Command](#command) · [Library](#library) · [Build from source](#build-from-source)
+[GitHub Action](#github-action) · [First deployment](#first-deployment) · [Provider and model](#provider-and-model) · [Configuration](#configuration) · [Private model configuration](#keep-model-configuration-private) · [Compatibility and upgrades](#compatibility-and-upgrades) · [Command](#command) · [Library](#library) · [Build from source](#build-from-source)
 
 ## GitHub Action
 
@@ -24,9 +24,9 @@ CrystalCode.Integrations.GitHub.Action-linux-x64.zip
 
 The first asset comes from [CrystalCode](https://github.com/YELANDAOKONG/CrystalCode). The second comes from this repository. A command-only integration ZIP is not an Action package.
 
-The Action runs on `ubuntu-latest` (Linux x64). Pin the Action ref, `crystal-version`, and `integration-version` to compatible published releases in production. Both version inputs default to `latest`. A self-hosted runner also needs `bash`, `curl`, `unzip`, and the native dependencies of the self-contained .NET binaries.
+The Action runs on `ubuntu-latest` (Linux x64); other OS/architectures are not supported by this composite Action, even though the command-line release has additional platform assets. Pin the Action ref to the integration release and set `crystal-version` and `integration-version` explicitly; `compatibility.json` records the tested pairing (`B0.9.2` and `A0.0.3`). Both inputs default to `latest` for experimentation, not reproducible production workflows. A self-hosted runner also needs `bash`, `curl`, `unzip`, and the native dependencies of the self-contained .NET binaries.
 
-The Action does not checkout the target repository. It creates a temporary Crystal Code home and an isolated workspace. For code-aware Issue and PR tasks, the GitHub tools browse the selected commit through read-only API calls and materialize only requested text files under `.github-source/` for local search. `code-ref` selects the Issue branch or commit; when unset, the repository default branch is used. PR tasks always use the PR head SHA. Repository instruction/configuration files are excluded, and fetched repository content is treated as untrusted data.
+The Action does not checkout the target repository. It creates a temporary Crystal Code home and an isolated workspace. The default workflow templates declare the minimum permissions for each task. Preserve those boundaries when adapting them: check tasks need read access, while label and reply tasks need `issues: write`; avoid granting repository-wide write permissions. For code-aware Issue and PR tasks, the GitHub tools browse the selected commit through read-only API calls and materialize only requested text files under `.github-source/` for local search. `code-ref` selects the Issue branch or commit; when unset, the repository default branch is used. PR tasks always use the PR head SHA. Repository instruction/configuration files are excluded, and fetched repository content is treated as untrusted data.
 
 ### First deployment
 
@@ -58,31 +58,31 @@ The Action does not checkout the target repository. It creates a temporary Cryst
        runs-on: ubuntu-latest
        timeout-minutes: 15
        steps:
-         - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@v0.0.1
+         - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@A0.0.3
            env:
              GITHUB_TOKEN: ${{ github.token }}
              CRYSTAL_API_KEY: ${{ secrets.CRYSTAL_API_KEY }}
            with:
              task: issue-check
-             crystal-version: v0.0.1
-             integration-version: v0.0.1
+             crystal-version: B0.9.2
+             integration-version: A0.0.3
    ```
 
-   Replace `v0.0.1` with a compatible published tag. The Action ref and `integration-version` should refer to this integration release; `crystal-version` should refer to the Crystal Code release.
+   Replace these values together when upgrading: the Action ref and `integration-version` must name the same integration release; `crystal-version` must name a Crystal Code release verified against it. See [Compatibility and upgrades](#compatibility-and-upgrades) before changing the pairing.
 
 4. Open or edit an issue and inspect the workflow run under the repository's **Actions** tab. Checks print their assessment in the run log; they do not post an issue comment or PR review.
 
 The repository also includes ready-to-copy templates for [PR checks](workflow-templates/pull-request-check.yml), [Issue checks](workflow-templates/issue-check.yml), [Issue label classification](workflow-templates/issue-label.yml), [PR label classification](workflow-templates/pull-request-label.yml), [Issue replies](workflow-templates/issue-reply.yml), [PR replies](workflow-templates/pull-request-reply.yml), and [manual `/cc`, `/code`, `/crystal`, or `/crystalcode` comment commands](workflow-templates/comment-command.yml). The command template accepts comments from repository owners, members, and collaborators on Issues and PRs; copy it into `.github/workflows/` to enable it.
 
 ```yaml
-- uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@v0.0.1
+- uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@A0.0.3
   env:
     GITHUB_TOKEN: ${{ github.token }}
     CRYSTAL_API_KEY: ${{ secrets.CRYSTAL_API_KEY }}
   with:
     task: issue-check
-    crystal-version: v0.0.1
-    integration-version: v0.0.1
+    crystal-version: B0.9.2
+    integration-version: A0.0.3
 ```
 
 | Task | Behavior | Suggested token permissions |
@@ -111,7 +111,7 @@ For an OpenAI-compatible endpoint:
 
 ```yaml
 steps:
-  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@v0.0.1
+  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@A0.0.3
     env:
       GITHUB_TOKEN: ${{ github.token }}
       PRIVATE_LLM_API_KEY: ${{ secrets.PRIVATE_LLM_API_KEY }}
@@ -134,8 +134,8 @@ steps:
             }
           }
         }
-      crystal-version: v0.0.1
-      integration-version: v0.0.1
+      crystal-version: B0.9.2
+      integration-version: A0.0.3
 ```
 
 Crystal Code supports the provider protocols available in its release, including DeepSeek, OpenAI-compatible Chat Completions, OpenAI Responses, Anthropic Messages, Gemini, and Ollama. The integration does not fetch model metadata. Add every selectable model to the provider definition, including its positive `contextWindow`.
@@ -183,7 +183,7 @@ steps:
       path: crystal-ci-config
       persist-credentials: false
 
-  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@v0.0.1
+  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@A0.0.3
     env:
       GITHUB_TOKEN: ${{ github.token }}
       PRIVATE_LLM_API_KEY: ${{ secrets.PRIVATE_LLM_API_KEY }}
@@ -200,8 +200,8 @@ steps:
       skills: 'on'
       external-tools: 'on'
       mode: plan
-      crystal-version: v0.0.1
-      integration-version: v0.0.1
+      crystal-version: B0.9.2
+      integration-version: A0.0.3
 ```
 
 `prompt-file` and `prompt` are mutually exclusive. The file is read as trusted workflow instructions and is limited to 1 MiB. `prompt-attachment` is newline-separated and forces named attachments in addition to enabled attachments. The integration guard is always loaded, so `prompt-attachments: off` is rejected. Preset task modes cannot be changed: PR and Issue checks stay in Plan mode, while label classification stays in Work mode. `mode` applies only to `custom`.
@@ -299,7 +299,7 @@ Then reference them without printing them:
 
 ```yaml
 steps:
-  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@v0.0.1
+  - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@A0.0.3
     env:
       GITHUB_TOKEN: ${{ github.token }}
       PRIVATE_LLM_API_KEY: ${{ secrets.PRIVATE_LLM_API_KEY }}
@@ -307,8 +307,8 @@ steps:
       task: issue-check
       config: ${{ secrets.CRYSTAL_CONFIG_JSON }}
       providers: ${{ secrets.CRYSTAL_PROVIDERS_JSON }}
-      crystal-version: v0.0.1
-      integration-version: v0.0.1
+      crystal-version: B0.9.2
+      integration-version: A0.0.3
 ```
 
 The secret JSON can contain the active provider and model:
@@ -344,6 +344,12 @@ Use `prompt` for additional trusted task instructions or classification criteria
 
 Execution limits are separate inputs: `duration` (600 seconds), `model-calls` (32), `tool-calls` (128), and `bash-timeout` (60 seconds). They must be positive finite integers and override the corresponding saved run settings. Set `bash: 'off'` to disable all five shell tools. Code browsing needs `contents: read` in addition to task-specific permissions. Crystal Code's exit status is returned to GitHub Actions. No sessions or logs are uploaded as artifacts by the consumer templates.
 
+## Compatibility and upgrades
+
+The tested compatibility pair is recorded in [`compatibility.json`](compatibility.json): Crystal Code `B0.9.2` at the pinned upstream revision and integration `A0.0.3` at its pinned revision. Consumer templates use the integration revision as their Action ref and pass both release versions explicitly. Keep that pairing when upgrading unless CI has verified the replacement Crystal Code release and the integration package against one another.
+
+To upgrade, update the baseline only after checking the upstream release and its Linux x64 asset, then run the full .NET suite and Linux x64 CLI/bootstrap checks in `.github/workflows/test.yml`. Review the generated Action package and consumer workflow permissions before publishing. To roll back, restore the previous known-good Action ref and both version inputs together; do not combine an old integration package with a newer Crystal Code release unless that pair has been verified. Release assets are produced by `.github/workflows/release.yml`; a passing local/macOS test run does not replace the Linux x64 checks.
+
 ## Command
 
 GitHub Actions provides the environment. The token is read from `GITHUB_TOKEN` and is not printed.
@@ -362,6 +368,7 @@ CrystalCode.Integrations.GitHub.Command issue get (<NUMBER> | --number <NUMBER>)
 CrystalCode.Integrations.GitHub.Command issue comments (<NUMBER> | --number <NUMBER>)
 CrystalCode.Integrations.GitHub.Command issue comment (<NUMBER> | --number <NUMBER>) (--body-file <PATH> | --body <TEXT>)
 CrystalCode.Integrations.GitHub.Command issue labels (<NUMBER> | --number <NUMBER>) --add <LABELS> | --set <LABELS>
+CrystalCode.Integrations.GitHub.Command issue search (<QUERY> | --query <QUERY>) [--kind <issue|pull-request>] [--state <open|closed|all>] [--limit <COUNT>]
 CrystalCode.Integrations.GitHub.Command pull get (<NUMBER> | --number <NUMBER>)
 CrystalCode.Integrations.GitHub.Command pull diff (<NUMBER> | --number <NUMBER>) [--output <PATH>]
 CrystalCode.Integrations.GitHub.Command pull review (<NUMBER> | --number <NUMBER>) --event <comment|approve|request-changes> (--body-file <PATH> | --body <TEXT>) [--commit <SHA>]
@@ -374,7 +381,7 @@ A response that is not JSON stops at 1 MiB and says the rest was omitted. A JSON
 
 ## Crystal Code tool
 
-`CrystalCode.Integrations.GitHub.Tools` is a native Crystal Code tool assembly (`runner: dotnet`). The agent calls `github_issue_get`, `github_pull_review`, and the other `ITool` names. It does not call `bash`, and the tools do not start this command.
+`CrystalCode.Integrations.GitHub.Tools` is a native Crystal Code tool assembly (`runner: dotnet`). The agent calls `github_issue_get`, `github_issue_search`, `github_pull_review`, and the other `ITool` names. It does not call `bash`, and the tools do not start this command.
 
 Publish the framework-dependent class library and install that directory as `~/.crystal/tools/GitHub/` (or the project equivalent under `.crystal/tools/`). `tools.json` names `CrystalCode.Integrations.GitHub.Tools.dll`. Do not copy `Crystal.dll` or `Crystal.Tools.dll` into that directory; the host already loaded those contracts. Building this project needs the Crystal source. It defaults to `../../Crystal`. Pass `-p:CrystalRoot` when Crystal is somewhere else.
 
