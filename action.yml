@@ -60,10 +60,10 @@ inputs:
     description: Branch, tag, or commit to inspect for Issue tasks. Defaults to the repository default branch; PR tasks always use the PR head commit.
   crystal-version:
     description: Crystal Code release tag, or latest. Pin a compatible release for reproducible runs.
-    default: latest
+    default: B0.9.2
   integration-version:
     description: Integration release tag containing the Action package, or latest.
-    default: latest
+    default: A0.0.3
 runs:
   using: composite
   steps:

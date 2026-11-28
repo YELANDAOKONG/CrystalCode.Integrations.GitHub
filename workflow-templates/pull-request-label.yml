@@ -17,9 +17,11 @@ jobs:
     timeout-minutes: 15
     steps:
       # Labels are applied through the issues API; no target checkout is needed.
-      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@master
+      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@fe9632491f150880e31a8cc6f5e3a1238e6e4237
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CRYSTAL_API_KEY: ${{ secrets.CRYSTAL_API_KEY }}
         with:
           task: pull-request-label
+          crystal-version: B0.9.2
+          integration-version: A0.0.3

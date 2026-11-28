@@ -9,14 +9,19 @@ jobs:
   check:
     # Fork PRs do not receive model API secrets. Never switch to pull_request_target to execute PR code.
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    concurrency:
+      group: crystal-pr-check-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       # No target checkout: the check reads the PR through the GitHub API.
-      # Pin the Action and both binary versions to compatible releases for production.
-      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@master
+      # Upgrade these pins together after the supported compatibility matrix passes.
+      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@fe9632491f150880e31a8cc6f5e3a1238e6e4237
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CRYSTAL_API_KEY: ${{ secrets.CRYSTAL_API_KEY }}
         with:
           task: pull-request-check
+          crystal-version: B0.9.2
+          integration-version: A0.0.3

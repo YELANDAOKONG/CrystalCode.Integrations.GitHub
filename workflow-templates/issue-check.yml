@@ -7,12 +7,17 @@ permissions:
   issues: read
 jobs:
   check:
+    concurrency:
+      group: crystal-issue-check-${{ github.event.issue.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@master
+      - uses: YELANDAOKONG/CrystalCode.Integrations.GitHub@fe9632491f150880e31a8cc6f5e3a1238e6e4237
         env:
           GITHUB_TOKEN: ${{ github.token }}
           CRYSTAL_API_KEY: ${{ secrets.CRYSTAL_API_KEY }}
         with:
           task: issue-check
+          crystal-version: B0.9.2
+          integration-version: A0.0.3
